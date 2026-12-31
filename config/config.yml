@@ -1,0 +1,113 @@
+# Production GoBlog configuration for https://phatpham.work/blog
+database:
+  file: data/db.sqlite
+  dumpFile: data/db.sql
+
+server:
+  port: 8080
+  healthCheckAddress: 127.0.0.1:8081
+  publicAddress: https://phatpham.work
+  publicHttps: false
+  # Security headers & CSP are managed by Caddy so KaTeX, Mermaid, and Google Fonts work cleanly
+  securityHeaders: false
+  logging: true
+  logFile: data/access.log
+  logMaxSize: 25
+  logMaxFiles: 14
+  logCompress: true
+
+cache:
+  enable: true
+  expiration: 600
+
+indexNow:
+  enabled: true
+
+# Match phatpham.work's signature btop dark theme (#0a0a0a bg, #e0e0e0 fg, #13ce66 brand green)
+socialImages:
+  enabled: true
+  backgroundColor: "#0a0a0a"
+  textColor: "#e0e0e0"
+  accentColor: "#13ce66"
+
+reactions:
+  enabled: true
+
+user:
+  nick: phat
+  name: Phat Pham
+  email: hphat99@gmail.com
+  link: https://phatpham.work
+  identities:
+    - https://phatpham.work
+    - https://github.com/Phat-pham99
+
+plugins:
+  - path: ./plugins/portfoliotheme
+    import: portfoliotheme
+    config:
+      portfolioURL: /
+      blogPath: /blog
+      githubURL: https://github.com/Phat-pham99
+      sourceURL: https://github.com/Phat-pham99/Phat-pham99.github.io
+      redirectRootToBlog: false
+  - path: embedded:customcss
+    import: customcss
+    config:
+      file: ./config/custom.css
+  - path: ./plugins/techpost
+    import: techpost
+  - path: ./plugins/pageviews
+    import: pageviews
+
+defaultBlog: en
+blogs:
+  en:
+    path: /blog
+    lang: en
+    title: "Phat Pham — Engineering Blog"
+    description: "Engineering notes, distributed systems, Go, SQLite, and lessons learned the hard way."
+    pagination: 10
+    defaultsection: posts
+    sections:
+      posts:
+        title: Posts
+        description: "Long-form engineering articles, deep dives, and architecture notes."
+        pathtemplate: "/blog/posts/{{.Slug}}"
+      notes:
+        title: Notes
+        description: "Short TILs, debugging war stories, and quick snippets."
+        pathtemplate: "/blog/notes/{{.Year}}/{{.Month}}/{{.Slug}}"
+    taxonomies:
+      - name: tags
+        title: Tags
+        description: "Browse posts by engineering topic."
+    menus:
+      main:
+        items:
+          - title: "← Portfolio"
+            link: /
+          - title: Posts
+            link: /blog/posts
+          - title: Notes
+            link: /blog/notes
+          - title: Tags
+            link: /blog/tags
+          - title: Search
+            link: /blog/search
+          - title: Stats
+            link: /blog/statistics
+          - title: RSS
+            link: /blog/posts.rss
+    search:
+      enabled: true
+      path: /search
+      title: Search
+      placeholder: "Search articles, Go patterns, SQLite, distributed systems..."
+    blogStats:
+      enabled: true
+      path: /statistics
+      title: Writing Stats
+      description: "Publishing cadence and word count across years:"
+    comments:
+      enabled: true

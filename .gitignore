@@ -1,0 +1,16 @@
+# SQLite database, uploaded media, profile image, and access logs
+data/
+
+# Local secrets and CLI auth state
+.env
+.blogsync.json
+
+# Backups, synced static portfolio bundle, and compiled binaries
+backups/
+portfolio-dist/*
+!portfolio-dist/.gitkeep
+bin/
+/blogsync
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal

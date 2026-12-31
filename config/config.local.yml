@@ -1,0 +1,101 @@
+# Local preview configuration (http://localhost:8080/blog)
+database:
+  file: data/db.sqlite
+  dumpFile: data/db.sql
+
+server:
+  port: 8080
+  healthCheckAddress: 127.0.0.1:8081
+  publicAddress: http://localhost:8080
+  publicHttps: false
+  securityHeaders: false
+  logging: true
+  logFile: data/access.log
+
+cache:
+  enable: true
+  expiration: 60
+
+socialImages:
+  enabled: true
+  backgroundColor: "#0a0a0a"
+  textColor: "#e0e0e0"
+  accentColor: "#13ce66"
+
+reactions:
+  enabled: true
+
+user:
+  nick: phat
+  name: Phat Pham
+  email: hphat99@gmail.com
+  link: https://phatpham.work
+
+plugins:
+  - path: ./plugins/portfoliotheme
+    import: portfoliotheme
+    config:
+      portfolioURL: https://phatpham.work
+      blogPath: /blog
+      githubURL: https://github.com/Phat-pham99
+      sourceURL: https://github.com/Phat-pham99/Phat-pham99.github.io
+      redirectRootToBlog: true
+  - path: embedded:customcss
+    import: customcss
+    config:
+      file: ./config/custom.css
+  - path: ./plugins/techpost
+    import: techpost
+  - path: ./plugins/pageviews
+    import: pageviews
+
+defaultBlog: en
+blogs:
+  en:
+    path: /blog
+    lang: en
+    title: "Phat Pham — Engineering Blog"
+    description: "Engineering notes, distributed systems, Go, SQLite, and lessons learned the hard way."
+    pagination: 10
+    defaultsection: posts
+    sections:
+      posts:
+        title: Posts
+        description: "Long-form engineering articles, deep dives, and architecture notes."
+        pathtemplate: "/blog/posts/{{.Slug}}"
+      notes:
+        title: Notes
+        description: "Short TILs, debugging war stories, and quick snippets."
+        pathtemplate: "/blog/notes/{{.Year}}/{{.Month}}/{{.Slug}}"
+    taxonomies:
+      - name: tags
+        title: Tags
+        description: "Browse posts by engineering topic."
+    menus:
+      main:
+        items:
+          - title: "← Portfolio"
+            link: https://phatpham.work
+          - title: Posts
+            link: /blog/posts
+          - title: Notes
+            link: /blog/notes
+          - title: Tags
+            link: /blog/tags
+          - title: Search
+            link: /blog/search
+          - title: Stats
+            link: /blog/statistics
+          - title: RSS
+            link: /blog/posts.rss
+    search:
+      enabled: true
+      path: /search
+      title: Search
+      placeholder: "Search articles, Go patterns, SQLite, distributed systems..."
+    blogStats:
+      enabled: true
+      path: /statistics
+      title: Writing Stats
+    comments:
+      enabled: true

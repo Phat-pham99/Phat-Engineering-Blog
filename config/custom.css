@@ -1,0 +1,38 @@
+/* User-editable overrides layered alongside plugins/portfoliotheme */
+.stats-months svg rect {
+  fill: rgb(var(--color-brand));
+}
+
+.stats-summary > div {
+  background-color: rgb(var(--color-zinc-950));
+  border: 1px solid rgb(var(--color-border));
+  padding: 0.75rem 0.9rem;
+}
+
+.stats-summary dt {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  color: rgb(var(--color-zinc-400));
+}
+
+.stats-summary dd {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  color: rgb(var(--color-brand));
+}
+
+.taxonomy-list a {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  border: 1px solid rgb(var(--color-border));
+  background-color: rgb(var(--color-zinc-950));
+  padding: 0.2rem 0.55rem;
+  text-decoration: none;
+}
+
+.taxonomy-list a:hover {
+  border-color: rgb(var(--color-brand));
+  color: rgb(var(--color-brand));
+}
+
+#shareModal {
+  background-color: rgb(var(--color-panel));
+  border: 1px solid rgb(var(--color-border));
+}

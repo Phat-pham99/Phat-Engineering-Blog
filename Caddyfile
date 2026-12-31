@@ -1,0 +1,41 @@
+www.phatpham.work {
+	redir https://phatpham.work{uri} permanent
+}
+
+phatpham.work {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(self)"
+		-Server
+	}
+
+	# GoBlog routes: /blog*, SHA-256 compiled assets, uploaded media (/m/*), short URLs (/s/*), and auth/Micropub endpoints
+	@goblog {
+		path /blog /blog/* /blog.*
+		path /m/* /s/* /-* /captcha/* /profile.*
+		path /login /logout /reload /ping
+		path /webauthn/* /oauth/* /.well-known/oauth-authorization-server
+		path /micropub /micropub/* /webmention /webmention/* /notifications /notifications/*
+		path_regexp goblog_asset ^/[0-9a-f]{64}\.(css|js|xml)$
+	}
+
+	handle @goblog {
+		header Content-Security-Policy "default-src 'self' blob:; base-uri 'none'; frame-ancestors 'none'; form-action 'self' https: http://127.0.0.1:* http://localhost:*; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' data: https://cdn.jsdelivr.net https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self';"
+
+		reverse_proxy goblog:8080 {
+			health_uri /ping
+			health_interval 30s
+		}
+	}
+
+	# Parent portfolio SPA (https://phatpham.work/, /about, /experience, /skills, /projects, /contact)
+	handle {
+		root * /srv/portfolio
+		try_files {path} /index.html
+		file_server
+	}
+}
