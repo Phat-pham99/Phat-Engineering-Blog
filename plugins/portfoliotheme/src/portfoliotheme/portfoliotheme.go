@@ -147,6 +147,39 @@ func isNavActive(currentPath, itemHref, blogPath string) bool {
 	return currentPath == itemHref || strings.HasPrefix(currentPath, itemHref+"/")
 }
 
+type languageInfo struct {
+	code      string
+	label     string
+	portfolio string
+	blog      string
+	posts     string
+	notes     string
+	tags      string
+	search    string
+	stats     string
+}
+
+var supportedLanguages = []languageInfo{
+	{code: "en", label: "English", portfolio: "← Portfolio", blog: "Blog", posts: "Posts", notes: "Notes", tags: "Tags", search: "Search", stats: "Stats"},
+	{code: "vi", label: "Tiếng Việt", portfolio: "← Trang chính", blog: "Blog", posts: "Bài viết", notes: "Ghi chú", tags: "Thẻ", search: "Tìm kiếm", stats: "Thống kê"},
+}
+
+func languageForCode(code string) languageInfo {
+	for _, lang := range supportedLanguages {
+		if lang.code == code {
+			return lang
+		}
+	}
+	return supportedLanguages[0]
+}
+
+func (p *plugin) blogPathForCode(code string) string {
+	if code == "" || code == "en" {
+		return p.blogPath
+	}
+	return p.blogPath + "/" + code
+}
+
 func (p *plugin) RenderWithDocument(rc plugintypes.RenderContext, doc *goquery.Document) {
 	if p.app == nil ||
 		p.app.AssetHash("portfoliotheme-init.js") == "" ||
@@ -156,10 +189,12 @@ func (p *plugin) RenderWithDocument(rc plugintypes.RenderContext, doc *goquery.D
 	}
 
 	reqPath := ""
+	blogCode := "en"
 	loggedIn := false
 	hasPost := false
 	if rc != nil {
 		reqPath = rc.GetPath()
+		blogCode = languageForCode(rc.GetBlog()).code
 		loggedIn = rc.IsLoggedIn()
 		hasPost = rc.GetPost() != nil
 	}
@@ -180,7 +215,7 @@ func (p *plugin) RenderWithDocument(rc plugintypes.RenderContext, doc *goquery.D
 	doc.Find("body").SetAttr("id", "top")
 
 	// 2. Replace default GoBlog header with phatpham.work btop sticky navbar
-	navHTML := p.buildHeaderHTML(reqPath, loggedIn)
+	navHTML := p.buildHeaderHTML(reqPath, loggedIn, blogCode)
 	origHeader := doc.Find("body > header").First()
 	if origHeader.Length() > 0 {
 		origHeader.ReplaceWithHtml(navHTML)
@@ -191,7 +226,7 @@ func (p *plugin) RenderWithDocument(rc plugintypes.RenderContext, doc *goquery.D
 	// 3. Frame <main> inside a btop TUI panel container matching phatpham.work
 	mainSel := doc.Find("body > main").First()
 	if mainSel.Length() > 0 {
-		panelTitle, panelRight := panelLabelForPath(reqPath, p.blogPath, hasPost)
+		panelTitle, panelRight := panelLabelForPath(reqPath, p.blogPathForCode(blogCode), hasPost)
 		panelBar := fmt.Sprintf(
 			`<div class="pf-panel-header"><div class="pf-panel-title"><span class="pf-dot pf-dot-brand" aria-hidden="true"></span><span>%s</span></div><span class="pf-panel-sub">%s</span></div>`,
 			html.EscapeString(panelTitle),
@@ -205,7 +240,7 @@ func (p *plugin) RenderWithDocument(rc plugintypes.RenderContext, doc *goquery.D
 	doc.Find("#reactions, #posteditactions, #interactions, body > .actions").AddClass("pf-aux-panel")
 
 	// 4. Replace default footer with phatpham.work btop shortcut bar
-	footerHTML := p.buildFooterHTML()
+	footerHTML := p.buildFooterHTML(blogCode)
 	origFooter := doc.Find("body > footer").First()
 	if origFooter.Length() > 0 {
 		origFooter.ReplaceWithHtml(footerHTML)
@@ -227,16 +262,17 @@ type navItem struct {
 	href  string
 }
 
-func (p *plugin) buildHeaderHTML(currentPath string, loggedIn bool) string {
-	bp := p.blogPath
+func (p *plugin) buildHeaderHTML(currentPath string, loggedIn bool, blogCode string) string {
+	lang := languageForCode(blogCode)
+	bp := p.blogPathForCode(blogCode)
 	items := []navItem{
-		{label: "← Portfolio", href: p.portfolioURL},
-		{label: "Blog", href: bp},
-		{label: "Posts", href: bp + "/posts"},
-		{label: "Notes", href: bp + "/notes"},
-		{label: "Tags", href: bp + "/tags"},
-		{label: "Search", href: bp + "/search"},
-		{label: "Stats", href: bp + "/statistics"},
+		{label: lang.portfolio, href: p.portfolioURL},
+		{label: lang.blog, href: bp},
+		{label: lang.posts, href: bp + "/posts"},
+		{label: lang.notes, href: bp + "/notes"},
+		{label: lang.tags, href: bp + "/tags"},
+		{label: lang.search, href: bp + "/search"},
+		{label: lang.stats, href: bp + "/statistics"},
 		{label: "RSS", href: bp + "/posts.rss"},
 	}
 
@@ -279,8 +315,18 @@ func (p *plugin) buildHeaderHTML(currentPath string, loggedIn bool) string {
 	}
 	b.WriteString(`</div>`)
 
-	// Right: Theme + Palette <select>, GitHub icon, Mobile hamburger
+	// Right: Language toggle, Theme + Palette <select>, GitHub icon, Mobile hamburger
 	b.WriteString(`<div class="pf-nav-right">`)
+	b.WriteString(`<div id="pf-lang-toggle" class="pf-lang-toggle" role="group" aria-label="Language" data-current="` + html.EscapeString(blogCode) + `" data-blog-root="` + html.EscapeString(p.blogPath) + `">`)
+	for _, supported := range supportedLanguages {
+		pressed := "false"
+		if supported.code == blogCode {
+			pressed = "true"
+		}
+		b.WriteString(`<button type="button" class="pf-lang-option" data-lang="` + supported.code + `" lang="` + supported.code + `" aria-pressed="` + pressed + `" title="` + html.EscapeString(supported.label) + `">` + strings.ToUpper(supported.code) + `</button>`)
+	}
+	b.WriteString(`</div>`)
+
 	b.WriteString(`<label class="pf-icon-cell pf-theme-label" id="pf-theme-label" title="Theme &amp; Palette">`)
 	b.WriteString(paletteSVG)
 	b.WriteString(`<span class="visually-hidden">Theme</span>`)
@@ -338,9 +384,9 @@ func (p *plugin) buildHeaderHTML(currentPath string, loggedIn bool) string {
 	return b.String()
 }
 
-func (p *plugin) buildFooterHTML() string {
+func (p *plugin) buildFooterHTML(blogCode string) string {
 	year := strconv.Itoa(time.Now().UTC().Year())
-	bp := p.blogPath
+	bp := p.blogPathForCode(blogCode)
 	var b strings.Builder
 	b.WriteString(`<footer class="pf-footer">`)
 	b.WriteString(`<div class="pf-footer-inner">`)
@@ -363,30 +409,38 @@ const githubSVG = `<svg class="pf-svg" viewBox="0 0 24 24" fill="currentColor" a
 const menuSVG = `<svg class="pf-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg>`
 
 // Synchronous bootstrap script executed in <head> before first paint.
-// Uses the exact same localStorage keys ('portfolio-theme', 'portfolio-palette') as https://phatpham.work.
+// Uses the exact same localStorage keys as https://phatpham.work.
 const themeInitJS = `
 (function () {
   var THEME_KEY = 'portfolio-theme';
   var PALETTE_KEY = 'portfolio-palette';
+  var LANGUAGE_KEY = 'portfolio-lang';
   var PALETTES = ['btop', 'monokai', 'gruvbox', 'ayu', 'github', 'green', 'pink'];
+  var LANGUAGES = ['en', 'vi'];
   var theme = null;
   var palette = null;
+  var language = null;
 
   try {
     var params = new URLSearchParams(window.location.search);
     var qTheme = params.get('theme');
     var qPalette = params.get('palette');
+    var qLanguage = params.get('lang');
     if (qTheme === 'light' || qTheme === 'dark') {
       localStorage.setItem(THEME_KEY, qTheme);
     }
     if (qPalette && PALETTES.indexOf(qPalette) !== -1) {
       localStorage.setItem(PALETTE_KEY, qPalette);
     }
+    if (qLanguage && LANGUAGES.indexOf(qLanguage) !== -1) {
+      localStorage.setItem(LANGUAGE_KEY, qLanguage);
+    }
   } catch (_) {}
 
   try {
     theme = localStorage.getItem(THEME_KEY);
     palette = localStorage.getItem(PALETTE_KEY);
+    language = localStorage.getItem(LANGUAGE_KEY);
   } catch (_) {}
 
   if (theme !== 'light' && theme !== 'dark') {
@@ -394,6 +448,15 @@ const themeInitJS = `
   }
   if (PALETTES.indexOf(palette) === -1) {
     palette = 'btop';
+  }
+  if (LANGUAGES.indexOf(language) === -1) {
+    language = 'en';
+  }
+
+  var normalizedPath = window.location.pathname.replace(/\/$/, '') || '/';
+  if (normalizedPath === '/blog' && language !== 'en') {
+    window.location.replace('/blog/' + language + window.location.search + window.location.hash);
+    return;
   }
 
   var root = document.documentElement;
@@ -407,7 +470,9 @@ const themeControlsJS = `
 (function () {
   var THEME_KEY = 'portfolio-theme';
   var PALETTE_KEY = 'portfolio-palette';
+  var LANGUAGE_KEY = 'portfolio-lang';
   var PALETTES = ['btop', 'monokai', 'gruvbox', 'ayu', 'github', 'green', 'pink'];
+  var LANGUAGES = ['en', 'vi'];
   var LABELS = {
     btop: 'btop',
     monokai: 'Monokai',
@@ -420,9 +485,13 @@ const themeControlsJS = `
 
   var select = document.getElementById('pf-theme-select');
   var labelEl = document.getElementById('pf-theme-label');
+  var languageToggle = document.getElementById('pf-lang-toggle');
+  var currentBlog = languageToggle ? languageToggle.getAttribute('data-current') : 'en';
+  var blogRoot = languageToggle ? languageToggle.getAttribute('data-blog-root') : '/blog';
 
   function validTheme(t) { return t === 'light' || t === 'dark'; }
   function validPalette(p) { return PALETTES.indexOf(p) !== -1; }
+  function validLanguage(l) { return LANGUAGES.indexOf(l) !== -1; }
 
   function readStoredTheme() {
     try {
@@ -486,6 +555,33 @@ const themeControlsJS = `
       if (parts.length === 2 && validPalette(parts[0]) && validTheme(parts[1])) {
         applyThemeAndPalette(parts[0], parts[1], true);
       }
+    });
+  }
+
+  function translatedURL(language) {
+    var alternate = document.querySelector('link[rel~="alternate"][hreflang="' + language + '"]');
+    if (alternate) return alternate.getAttribute('href');
+
+    var currentBase = currentBlog === 'en' ? blogRoot : blogRoot + '/' + currentBlog;
+    var nextBase = language === 'en' ? blogRoot : blogRoot + '/' + language;
+    var relative = window.location.pathname.indexOf(currentBase) === 0
+      ? window.location.pathname.slice(currentBase.length)
+      : '';
+
+    if (document.querySelector('main.h-entry') && relative) {
+      return nextBase;
+    }
+    return nextBase + relative + window.location.search + window.location.hash;
+  }
+
+  if (languageToggle) {
+    languageToggle.addEventListener('click', function (e) {
+      var button = e.target.closest('[data-lang]');
+      if (!button) return;
+      var language = button.getAttribute('data-lang');
+      if (!validLanguage(language) || language === currentBlog) return;
+      try { localStorage.setItem(LANGUAGE_KEY, language); } catch (_) {}
+      window.location.assign(translatedURL(language));
     });
   }
 
@@ -1107,6 +1203,41 @@ body {
 .pf-icon-cell:hover,
 .pf-icon-cell:focus-within {
   color: rgb(var(--color-brand)) !important;
+}
+
+.pf-lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 0 0.5rem;
+  border-left: 1px solid rgb(var(--color-zinc-800));
+}
+
+.pf-lang-option {
+  min-width: 2rem;
+  height: 1.6rem;
+  padding: 0 0.4rem !important;
+  border: 1px solid rgb(var(--color-zinc-800)) !important;
+  background: transparent !important;
+  color: rgb(var(--color-zinc-500)) !important;
+  font-family: "JetBrains Mono", ui-monospace, monospace !important;
+  font-size: 0.68rem !important;
+  font-weight: 700;
+  line-height: 1 !important;
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.pf-lang-option:hover {
+  color: rgb(var(--color-brand)) !important;
+  border-color: rgb(var(--color-brand)) !important;
+}
+
+.pf-lang-option[aria-pressed="true"] {
+  background: rgb(var(--color-brand)) !important;
+  border-color: rgb(var(--color-brand)) !important;
+  color: rgb(var(--color-bg)) !important;
+  cursor: default;
 }
 
 .pf-svg {

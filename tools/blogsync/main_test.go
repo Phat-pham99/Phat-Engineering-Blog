@@ -11,13 +11,28 @@ import (
 	"testing"
 )
 
+func TestResolveCredentialsPreservesURLWithoutToken(t *testing.T) {
+	blogURL, token, err := resolveCredentials("http://localhost:8080/blog", "", &syncState{})
+	if err == nil {
+		t.Fatal("expected missing token error")
+	}
+	if blogURL != "http://localhost:8080" {
+		t.Fatalf("unexpected normalized URL: %q", blogURL)
+	}
+	if token != "" {
+		t.Fatalf("expected empty token, got %q", token)
+	}
+}
+
 func TestParseFrontMatterAndCanonicalURL(t *testing.T) {
 	md := `---
 title: "SQLite FTS5 Internals"
+blog: vi
 slug: sqlite-fts5-internals
 section: posts
 status: published
 visibility: public
+translationkey: sqlite-fts5-internals-series
 ---
 
 Body text.
@@ -26,11 +41,14 @@ Body text.
 	if fm.Slug != "sqlite-fts5-internals" {
 		t.Fatalf("unexpected slug: %q", fm.Slug)
 	}
-	if fm.Section != "posts" || fm.Status != "published" || fm.Visibility != "public" {
+	if fm.Blog != "vi" || fm.Section != "posts" || fm.Status != "published" || fm.Visibility != "public" {
 		t.Fatalf("unexpected frontmatter: %+v", fm)
 	}
+	if fm.TranslationKey != "sqlite-fts5-internals-series" {
+		t.Fatalf("unexpected translation key: %q", fm.TranslationKey)
+	}
 	gotURL := guessCanonicalURL("https://phatpham.work", "/blog", fm)
-	if gotURL != "https://phatpham.work/blog/posts/sqlite-fts5-internals" {
+	if gotURL != "https://phatpham.work/blog/vi/posts/sqlite-fts5-internals" {
 		t.Fatalf("unexpected canonical url: %q", gotURL)
 	}
 	if orig := normalizeOriginURL("https://phatpham.work/blog/"); orig != "https://phatpham.work" {

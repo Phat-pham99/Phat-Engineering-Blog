@@ -103,10 +103,10 @@ func resolveCredentials(flagURL, flagToken string, st *syncState) (string, strin
 	}
 
 	if blogURL == "" {
-		return "", "", errors.New("missing blog URL: pass --url, set BLOG_URL, or run `blogsync auth` first")
+		return "", token, errors.New("missing blog URL: pass --url, set BLOG_URL, or run `blogsync auth` first")
 	}
 	if token == "" {
-		return "", "", errors.New("missing token: pass --token, set BLOG_TOKEN, or run `blogsync auth` first")
+		return blogURL, "", errors.New("missing token: pass --token, set BLOG_TOKEN, or run `blogsync auth` first")
 	}
 	return blogURL, token, nil
 }
@@ -338,12 +338,14 @@ func exchangeCodeForToken(client *http.Client, baseURL, code, clientID, redirect
 // --- Frontmatter & Markdown Image Rewriting ---
 
 type frontMatterInfo struct {
-	Slug       string
-	Section    string
-	Path       string
-	Status     string
-	Visibility string
-	RemoteURL  string
+	Blog           string
+	Slug           string
+	Section        string
+	Path           string
+	Status         string
+	Visibility     string
+	TranslationKey string
+	RemoteURL      string
 }
 
 // parseFrontMatter extracts key scalar fields from a leading YAML frontmatter block (`---`).
@@ -369,6 +371,8 @@ func parseFrontMatter(markdown string) frontMatterInfo {
 		key = strings.ToLower(strings.TrimSpace(key))
 		val = strings.Trim(strings.TrimSpace(val), `"'`)
 		switch key {
+		case "blog":
+			info.Blog = val
 		case "slug":
 			info.Slug = val
 		case "section":
@@ -379,6 +383,8 @@ func parseFrontMatter(markdown string) frontMatterInfo {
 			info.Status = val
 		case "visibility":
 			info.Visibility = val
+		case "translationkey":
+			info.TranslationKey = val
 		case "goblog_url":
 			info.RemoteURL = val
 		}
@@ -396,6 +402,9 @@ func guessCanonicalURL(baseURL, blogPath string, fm frontMatterInfo) string {
 	prefix := "/" + strings.Trim(strings.TrimSpace(blogPath), "/")
 	if prefix == "/" {
 		prefix = ""
+	}
+	if blog := strings.Trim(strings.ToLower(fm.Blog), "/"); blog != "" && blog != "en" {
+		prefix += "/" + blog
 	}
 	if fm.Slug != "" {
 		sec := fm.Section

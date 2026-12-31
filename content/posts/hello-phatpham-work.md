@@ -1,9 +1,11 @@
 ---
 title: "Hello from phatpham.work/blog: Go + SQLite Engineering Blog"
+blog: en
 slug: hello-phatpham-work
 section: posts
 status: published
 visibility: public
+translationkey: hello-phatpham-work
 tags:
   - golang
   - sqlite

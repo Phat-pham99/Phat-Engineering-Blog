@@ -11,7 +11,19 @@ Because both `/` (Portfolio) and `/blog` (GoBlog) are served on the **same origi
 - **`localStorage['portfolio-theme']`**: `'dark'` | `'light'` (with zero-FOUC synchronous `<head>` bootstrap + `prefers-color-scheme` fallback)
 - **`localStorage['portfolio-palette']`**: All **7 exact palettes** (`btop`, `monokai`, `gruvbox`, `ayu`, `github`, `green`, `pink`) × Dark & Light (**14 combinations**)
 - **Cross-tab live sync**: Switching theme or palette on `phatpham.work` immediately updates `/blog` (including Chroma code blocks and Mermaid diagrams) and vice-versa via `storage` events
+- **Shared language preference**: The `EN | VI` toggle writes `localStorage['portfolio-lang']` and opens the matching translation; English is `/blog`, Vietnamese is `/blog/vi`
 - **1:1 `btop` TUI chrome**: Sticky `phat@phatpham.work:/blog█` prompt header, `Inter` + `JetBrains Mono` typography, `btop` panel headers (`// POST / ARTICLE`, `// SEARCH / SQLITE FTS5`), and `[p] portfolio · [r] rss · [s] source · [t] top` shortcut footer
+
+## Internationalization
+
+GoBlog is configured as English and Vietnamese blogs in one SQLite database. Translated posts share a `translationkey`, which produces reciprocal `hreflang` links and lets the navbar `EN | VI` toggle open the exact translated article.
+
+```text
+/blog        English (default, x-default)
+/blog/vi     Tiếng Việt
+```
+
+See [I18N.md](I18N.md) for the route map, front matter format, toggle behavior, authoring workflow, SEO output, and existing-database upgrade notes.
 
 ## Architecture
 

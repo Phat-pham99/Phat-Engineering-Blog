@@ -85,20 +85,13 @@ blogs:
     menus:
       main:
         items:
-          - title: "← Portfolio"
-            link: /
-          - title: Posts
-            link: /blog/posts
-          - title: Notes
-            link: /blog/notes
-          - title: Tags
-            link: /blog/tags
-          - title: Search
-            link: /blog/search
-          - title: Stats
-            link: /blog/statistics
-          - title: RSS
-            link: /blog/posts.rss
+          - { title: "← Portfolio", link: / }
+          - { title: Posts, link: /blog/posts }
+          - { title: Notes, link: /blog/notes }
+          - { title: Tags, link: /blog/tags }
+          - { title: Search, link: /blog/search }
+          - { title: Stats, link: /blog/statistics }
+          - { title: RSS, link: /blog/posts.rss }
     search:
       enabled: true
       path: /search
@@ -109,5 +102,48 @@ blogs:
       path: /statistics
       title: Writing Stats
       description: "Publishing cadence and word count across years:"
+    comments:
+      enabled: true
+
+  vi:
+    path: /blog/vi
+    lang: vi
+    title: "Phat Pham — Blog Kỹ Thuật"
+    description: "Ghi chú kỹ thuật, hệ thống phân tán, Go, SQLite và những bài học thực tế."
+    pagination: 10
+    defaultsection: posts
+    sections:
+      posts:
+        title: "Bài viết"
+        description: "Bài phân tích kỹ thuật chuyên sâu, hệ thống và kiến trúc."
+        pathtemplate: "/blog/vi/posts/{{.Slug}}"
+      notes:
+        title: "Ghi chú"
+        description: "Các ghi chú ngắn, cách xử lý lỗi và đoạn mã tham khảo."
+        pathtemplate: "/blog/vi/notes/{{.Year}}/{{.Month}}/{{.Slug}}"
+    taxonomies:
+      - name: tags
+        title: "Thẻ"
+        description: "Duyệt bài viết theo chủ đề kỹ thuật."
+    menus:
+      main:
+        items:
+          - { title: "← Trang chính", link: / }
+          - { title: "Bài viết", link: /blog/vi/posts }
+          - { title: "Ghi chú", link: /blog/vi/notes }
+          - { title: "Thẻ", link: /blog/vi/tags }
+          - { title: "Tìm kiếm", link: /blog/vi/search }
+          - { title: "Thống kê", link: /blog/vi/statistics }
+          - { title: RSS, link: /blog/vi/posts.rss }
+    search:
+      enabled: true
+      path: /search
+      title: "Tìm kiếm"
+      placeholder: "Tìm bài viết, Go, SQLite và hệ thống phân tán..."
+    blogStats:
+      enabled: true
+      path: /statistics
+      title: "Thống kê bài viết"
+      description: "Tần suất xuất bản và số từ theo từng năm:"
     comments:
       enabled: true

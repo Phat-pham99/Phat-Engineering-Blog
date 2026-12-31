@@ -73,26 +73,30 @@ func (p *plugin) InitAssets() {
 }
 
 func (p *plugin) Routes() []plugintypes.Route {
-	return []plugintypes.Route{
-		{
-			Method:  http.MethodGet,
-			Path:    "/x/views",
-			Blog:    "en",
-			Handler: http.HandlerFunc(p.handleGetViews),
-		},
-		{
-			Method:  http.MethodPost,
-			Path:    "/x/views",
-			Blog:    "en",
-			Handler: http.HandlerFunc(p.handleTrackView),
-		},
-		{
-			Method:  http.MethodGet,
-			Path:    "/x/analytics",
-			Blog:    "en",
-			Handler: http.HandlerFunc(p.handleAnalyticsDashboard),
-		},
+	var routes []plugintypes.Route
+	for _, blog := range []string{"en", "vi"} {
+		routes = append(routes,
+			plugintypes.Route{
+				Method:  http.MethodGet,
+				Path:    "/x/views",
+				Blog:    blog,
+				Handler: http.HandlerFunc(p.handleGetViews),
+			},
+			plugintypes.Route{
+				Method:  http.MethodPost,
+				Path:    "/x/views",
+				Blog:    blog,
+				Handler: http.HandlerFunc(p.handleTrackView),
+			},
+			plugintypes.Route{
+				Method:  http.MethodGet,
+				Path:    "/x/analytics",
+				Blog:    blog,
+				Handler: http.HandlerFunc(p.handleAnalyticsDashboard),
+			},
+		)
 	}
+	return routes
 }
 
 func (p *plugin) ShouldRender(rc plugintypes.RenderContext) bool {
@@ -121,7 +125,7 @@ func (p *plugin) RenderWithDocument(rc plugintypes.RenderContext, doc *goquery.D
 
 	hbBadge := htmlbuilder.NewHTMLBuilder(bufBadge)
 	hbBadge.WriteElementOpen("p", "class", "pv-meta")
-	hbBadge.WriteElementOpen("span", "id", "pv-counter", "data-post-path", post.GetPath(), "data-endpoint", "/blog/x/views")
+	hbBadge.WriteElementOpen("span", "id", "pv-counter", "data-post-path", post.GetPath(), "data-endpoint", pageviewsBlogBase(rc.GetBlog())+"/x/views")
 	hbBadge.WriteEscaped("— views")
 	hbBadge.WriteElementClose("span")
 	hbBadge.WriteElementClose("p")
@@ -137,6 +141,20 @@ func (p *plugin) RenderWithDocument(rc plugintypes.RenderContext, doc *goquery.D
 	hbJS.WriteElementOpen("script", "src", p.app.AssetPath("pageviews.js"), "integrity", p.app.AssetHash("pageviews.js"), "defer", "")
 	hbJS.WriteElementClose("script")
 	doc.Find("main").AppendHtml(bufJS.String())
+}
+
+func pageviewsBlogBase(blog string) string {
+	if blog == "" || blog == "en" {
+		return "/blog"
+	}
+	return "/blog/" + blog
+}
+
+func pageviewsBlogBaseFromPath(path string) string {
+	if path == "/blog/vi" || strings.HasPrefix(path, "/blog/vi/") {
+		return "/blog/vi"
+	}
+	return "/blog"
 }
 
 func isLikelyBot(ua string) bool {
@@ -264,6 +282,7 @@ func (p *plugin) handleAnalyticsDashboard(w http.ResponseWriter, r *http.Request
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 
+	blogBase := pageviewsBlogBaseFromPath(r.URL.Path)
 	var b strings.Builder
 	b.WriteString(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pageview Analytics — phatpham.work/blog</title>`)
 	if initHash := p.app.AssetHash("portfoliotheme-init.js"); initHash != "" {
@@ -273,8 +292,8 @@ func (p *plugin) handleAnalyticsDashboard(w http.ResponseWriter, r *http.Request
 		b.WriteString(`<link rel="stylesheet" href="` + html.EscapeString(themeCSSPath) + `">`)
 	}
 	b.WriteString(`<link rel="stylesheet" href="` + html.EscapeString(p.app.AssetPath("pageviews.css")) + `"></head><body class="pv-admin">`)
-	b.WriteString(`<main class="pf-main-panel"><div class="pf-panel-header"><div class="pf-panel-title"><span class="pf-dot pf-dot-brand"></span><span>METRICS / PAGEVIEW ANALYTICS</span></div><span class="pf-panel-sub">/blog/x/analytics</span></div>`)
-	b.WriteString(`<h1>Post Analytics</h1><p><a href="/blog">← Back to /blog</a> · <a href="/blog/editor">Editor</a> · <a href="/blog/settings">Settings</a></p>`)
+	b.WriteString(`<main class="pf-main-panel"><div class="pf-panel-header"><div class="pf-panel-title"><span class="pf-dot pf-dot-brand"></span><span>METRICS / PAGEVIEW ANALYTICS</span></div><span class="pf-panel-sub">` + html.EscapeString(blogBase) + `/x/analytics</span></div>`)
+	b.WriteString(`<h1>Post Analytics</h1><p><a href="` + html.EscapeString(blogBase) + `">← Back to blog</a> · <a href="` + html.EscapeString(blogBase) + `/editor">Editor</a> · <a href="` + html.EscapeString(blogBase) + `/settings">Settings</a></p>`)
 	b.WriteString(fmt.Sprintf(`<div class="pv-cards"><div class="pv-card"><strong>%d</strong><span>Last 7 days</span></div><div class="pv-card"><strong>%d</strong><span>Last 30 days</span></div><div class="pv-card"><strong>%d</strong><span>All-time views</span></div></div>`, last7Days, last30Days, totalViews))
 	b.WriteString(`<h2>Top Posts</h2><table><thead><tr><th>Post</th><th>Views</th></tr></thead><tbody>`)
 	if len(topPosts) == 0 {
